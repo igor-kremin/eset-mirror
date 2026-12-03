@@ -198,9 +198,8 @@ class Progress(object):
             sys.stdout.flush()
 
 
-def write_index_html(path, base_version, nfiles, total_size, source, run):
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    html = """<!DOCTYPE html>
+# Fallback used if the index.html template is missing next to the script.
+_FALLBACK_INDEX = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>ESET update mirror</title>
 <style>
  body{{font-family:Arial,Helvetica,sans-serif;background:#111;color:#e6e6e6;margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh}}
@@ -209,20 +208,35 @@ def write_index_html(path, base_version, nfiles, total_size, source, run):
  th{{color:#cfe2ff}}
 </style></head><body><table>
 <tr><th colspan="2">ESET update mirror</th></tr>
-<tr><td>Source</td><td>{src}</td></tr>
-<tr><td>Base version</td><td>{ver}</td></tr>
-<tr><td>Files in base</td><td>{files}</td></tr>
-<tr><td>Base size</td><td>{size}</td></tr>
-<tr><td>Last sync</td><td>{now}</td></tr>
-<tr><td>This run</td><td>{run}</td></tr>
-</table></body></html>""".format(
-        src=source,
-        ver=("%.1f" % base_version) if base_version else "n/a",
-        files=nfiles,
-        size=human(total_size),
-        now=now,
-        run=run,
-    )
+<tr><td>Source</td><td>__SOURCE__</td></tr>
+<tr><td>Base version</td><td>__BASE_VERSION__</td></tr>
+<tr><td>Files in base</td><td>__FILES__</td></tr>
+<tr><td>Base size</td><td>__SIZE__</td></tr>
+<tr><td>Last sync</td><td>__LAST_SYNC__</td></tr>
+<tr><td>This run</td><td>__THIS_RUN__</td></tr>
+</table></body></html>"""
+
+
+def write_index_html(path, base_version, nfiles, total_size, source, run):
+    """Write the status page, filling index.html next to the script.
+
+    Placeholders __SOURCE__, __BASE_VERSION__, __FILES__, __SIZE__,
+    __LAST_SYNC__, __THIS_RUN__ are substituted. Falls back to a built-in
+    template if index.html is missing.
+    """
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    tpl_path = os.path.join(SCRIPT_DIR, "index.html")
+    try:
+        tpl = open(tpl_path, "r", encoding="utf-8").read()
+    except OSError:
+        tpl = _FALLBACK_INDEX
+    html = (tpl
+            .replace("__SOURCE__", source)
+            .replace("__BASE_VERSION__", ("%.1f" % base_version) if base_version else "n/a")
+            .replace("__FILES__", str(nfiles))
+            .replace("__SIZE__", human(total_size))
+            .replace("__LAST_SYNC__", now)
+            .replace("__THIS_RUN__", run))
     tmp = path + ".part"
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(html)
