@@ -1,0 +1,4 @@
+# No third-party dependencies.
+# sync.py and regen_index.py use only the Python standard library
+# (urllib, configparser, concurrent.futures, os, re, ...).
+# Works on stock Python 3.6+ with nothing to install.
