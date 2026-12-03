@@ -1,0 +1,8 @@
+# The real deployment config (contains your source URL / UA / auth).
+/eset-mirror.conf
+
+# Local state / logs
+log/
+tmp/
+*.log
+*.part

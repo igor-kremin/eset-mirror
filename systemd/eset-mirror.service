@@ -1,0 +1,10 @@
+[Unit]
+Description=ESET update mirror sync (one-shot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /home/eset-mirror/sync.py
+Nice=10
+IOSchedulingClass=idle

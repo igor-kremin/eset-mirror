@@ -1,0 +1,65 @@
+# =============================================================================
+# ESET update mirror — example configuration.
+# Copy this file to `eset-mirror.conf` and edit before running.
+# =============================================================================
+
+[SERVER]
+# Address and port the mirror is reachable at from clients. This is used to
+# rewrite the [STATS_SERVER] line in update.ver so clients report stats back
+# to YOUR mirror. It must match the nginx `listen` that serves the mirror
+# (see nginx/eset-mirror.conf) — the script itself binds nothing.
+listen = 0.0.0.0:80
+
+# Served root. The mirror data (dll/ and, for em-format sources, per-module
+# subdirs) lives under this directory.
+root = /home/eset-mirror/www
+
+# Optional HTTP Basic auth for the mirror itself (served side). Empty = open.
+# To enable: create an htpasswd file and uncomment auth_basic in the nginx
+# server block (see nginx/eset-mirror.conf):
+#   printf "USER:$(openssl passwd -apr1 'PASS')\n" > /etc/nginx/.htpasswd_eset
+auth_user =
+auth_pass =
+
+[SOURCE]
+# Upstream mirror to pull from. Must serve a unified ESET "dll" repository.
+#   url = http://upstream.example.com
+# May include basic-auth userinfo, which is handled automatically:
+#   url = http://user:pass@upstream.example.com
+url =
+
+# The upstream may route /dll/update.ver by User-Agent, so you must present
+# yourself as a real ESET endpoint. Set this to YOUR OWN client's exact UA
+# (grab it from its request log or update_stats log — see README).
+# The identifying fields (PLID / SEAT / HWF / PCODE / TDB / UBR) are redacted
+# in this example — replace them with your own client's values.
+user_agent = EEA Update (Windows; U; 64bit; BPC 13.1.2036.0; OS: 10.0.19045 SP 0.0 NT; Mirror; TDB 0; CL 1.0.0; x64c; APP eea; PX 0; PUA 0; CD 1; RA 0; UNS 0; UBR 0; HVCI 0; SHA256 1; WU 3; ACS 1; TDT 0; LTS 0; NPU 0; HWF: 00000000-0000-0000-0000-000000000000; PLOC ru_ru; PCODE 0.0.0; PAR -1; ATH -1; DC 0; PLID XXX-XXX-XXX; SEAT 0000000; RET 5003)
+
+# Optional upstream basic auth (takes precedence over URL userinfo):
+# auth = user:pass
+auth =
+
+[SYNC]
+# Where update.ver sits on the source (relative to [SOURCE]/url), and locally
+# under [SERVER]/root.
+update_ver_path = dll/update.ver
+# Directory on the source where files live IF their file= path has no leading
+# slash (legacy/relative form). Absolute file= paths are used as-is.
+file_dir = dll
+
+workers = 2            # parallel download threads
+delay = 1              # seconds between download starts (throttle; helps against rate limits)
+retries = 3            # attempts per file
+timeout = 30           # request timeout, seconds
+
+# Days to keep obsolete files before deleting (0 = delete right after a good
+# sync). Files that vanished from the manifest are dead weight, but a small
+# grace helps clients that were offline and come back with a cached manifest.
+keep_obsolete_days = 0
+
+# Rewrite the [STATS_SERVER] port in update.ver to our own serve port (1/0).
+rewrite_stats_server = 1
+
+[LOG]
+file = /home/eset-mirror/log/sync.log
+generate_html = 1      # write a status page at [SERVER]/root/index.html
